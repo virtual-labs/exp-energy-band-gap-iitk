@@ -1,4 +1,5 @@
 var graphCheckPassed = false;
+var powerEnabled = false;
 
 function openGraphQuiz() {
     var modal = document.getElementById('login');
@@ -38,43 +39,34 @@ function setPowerButtons(enabled) {
          openGraphQuiz();
          return;
      }
+     powerEnabled = true;
      setPowerButtons(false);
      document.getElementById('calc_volt').disabled=false;
      document.getElementById('calc_volt').style.cursor="pointer";
      document.getElementById('calc_volt').classList.remove("disabled");
+     updateWorkflowControls();
 
 }
  function main2() {
+     powerEnabled = false;
      setPowerButtons(true);
+     if (window.canvas) {
+         canvas.action = null;
+         preCon = null;
+     }
+     var calcVoltButton = document.getElementById('calc_volt');
+     calcVoltButton.disabled = true;
+     calcVoltButton.style.cursor = "not-allowed";
+     calcVoltButton.classList.add("disabled");
+     updateWorkflowControls();
  }
 
 function cont() {
-    //alert('rtht');
-    document.getElementById('pndiode').disabled=false;
-    document.getElementById('pndiode').style.cursor="pointer";
-    document.getElementById('battery').disabled=false;
-    document.getElementById('battery').style.cursor="pointer";
-    document.getElementById('ammeter').disabled=false;
-    document.getElementById('ammeter').style.cursor="pointer";
-    document.getElementById('voltmeter').disabled=false;
-    document.getElementById('voltmeter').style.cursor="pointer";
-    document.getElementById('point').disabled=false;
-    document.getElementById('point').style.cursor="pointer";
-    document.getElementById('wires').disabled=false;
-    document.getElementById('wires').style.cursor="pointer";
-    document.getElementById('undo').disabled=false;
-    document.getElementById('undo').style.cursor="pointer";
-    document.getElementById('redo').disabled=false;
-    document.getElementById('redo').style.cursor="pointer";
-    document.getElementById('reset').disabled=false;
-    document.getElementById('reset').style.cursor="pointer";
-    syncSinglePlacementControls();
-
+    updateWorkflowControls();
 }
 
 function connect_wire() {
-    document.getElementById('thermometer').disabled=false;
-    document.getElementById('thermometer').style.cursor="pointer";
+    updateWorkflowControls();
 }
 
 function cl1() {
@@ -83,14 +75,8 @@ function cl1() {
  function cl2() {
      alert('You choose the correct answer ! Please proceed Further...');
      graphCheckPassed = true;
-     document.getElementById('container').disabled=false;
-     document.getElementById('container').style.cursor="pointer";
-     document.getElementById('container').classList.remove("disabled");
      closeGraphQuiz();
-
-     document.getElementById('calc_volt').disabled=false;
-     document.getElementById('calc_volt').style.cursor="pointer";
-     document.getElementById('calc_volt').classList.remove("disabled");
+      updateWorkflowControls();
  }
 
 setPowerButtons(true);
@@ -950,6 +936,42 @@ function syncSinglePlacementControls() {
             window.canvas.action = null;
         }
     }
+    updateWorkflowControls();
+}
+
+function setWorkflowControl(id, enabled) {
+    var button = document.getElementById(id);
+    button.disabled = !enabled;
+    button.style.cursor = enabled ? "pointer" : "not-allowed";
+}
+
+function updateWorkflowControls() {
+    if (!window.canvas) {
+        return;
+    }
+
+    var elements = canvas.element;
+    var enabled = powerEnabled && graphCheckPassed;
+    var hasContainer = elements.some(function (element) { return element instanceof twoWayKey; });
+    var hasDiode = elements.some(function (element) { return element instanceof Resistor; });
+    var hasBattery = elements.some(function (element) { return element instanceof Cell; });
+    var hasAmmeter = elements.some(function (element) { return element instanceof Galvanometer; });
+    var hasVoltmeter = elements.some(function (element) { return element instanceof Potentiometer; });
+    var hasPoint = elements.some(function (element) { return element instanceof point && element.isUserPoint; });
+    var hasThermometer = elements.some(function (element) { return element instanceof TapKey; });
+    var hasConnections = hasRequiredConnections();
+
+    setWorkflowControl("container", enabled && !hasContainer);
+    setWorkflowControl("pndiode", enabled && hasContainer && !hasDiode);
+    setWorkflowControl("battery", enabled && hasDiode && !hasBattery);
+    setWorkflowControl("ammeter", enabled && hasBattery && !hasAmmeter);
+    setWorkflowControl("voltmeter", enabled && hasAmmeter && !hasVoltmeter);
+    setWorkflowControl("point", enabled && hasVoltmeter && !hasPoint);
+    setWorkflowControl("wires", enabled && hasPoint && !hasConnections);
+    setWorkflowControl("thermometer", enabled && hasConnections && !hasThermometer);
+    setWorkflowControl("undo", enabled && elements.length > 0);
+    setWorkflowControl("redo", enabled && canvas.redoArray.length > 0);
+    setWorkflowControl("reset", enabled && elements.length > 0);
 }
 
 window.onload = function () {
@@ -957,6 +979,7 @@ window.onload = function () {
     window.canvas = new this.Canvas();
     window.buttons = this.document.getElementsByClassName("btn");
     canvas.stop();
+    updateWorkflowControls();
     window.canvas.obj.addEventListener("pointerdown", function (e) {
         if (!e.isPrimary || e.button !== 0) {
             return;
@@ -1034,6 +1057,9 @@ window.onload = function () {
     }
 
     window.onkeypress = function(e){
+        if (!powerEnabled) {
+            return;
+        }
         switch (e.keyCode) {
             case 25:
                 canvas.redo();
@@ -1309,6 +1335,46 @@ function hover(x, y) {
     }
 }
 
+function getRequiredConnectionPairs() {
+    var battery = canvas.element.find(function (element) { return element instanceof Cell; });
+    var diode = canvas.element.find(function (element) { return element instanceof Resistor; });
+    var ammeter = canvas.element.find(function (element) { return element instanceof Galvanometer; });
+    var voltmeter = canvas.element.find(function (element) { return element instanceof Potentiometer; });
+
+    if (!battery || !diode || !ammeter || !voltmeter) {
+        return [];
+    }
+
+    return [
+        [battery.A, diode.A],
+        [battery.B, ammeter.A],
+        [ammeter.B, voltmeter.O],
+        [voltmeter.B, diode.B]
+    ];
+}
+
+function hasConnectionBetween(first, second) {
+    return canvas.element.some(function (element) {
+        return element instanceof wire &&
+            ((element.a === first && element.b === second) ||
+                (element.a === second && element.b === first));
+    });
+}
+
+function isAllowedConnection(first, second) {
+    return getRequiredConnectionPairs().some(function (pair) {
+        return (pair[0] === first && pair[1] === second) ||
+            (pair[0] === second && pair[1] === first);
+    });
+}
+
+function hasRequiredConnections() {
+    var requiredPairs = getRequiredConnectionPairs();
+    return requiredPairs.length === 4 && requiredPairs.every(function (pair) {
+        return hasConnectionBetween(pair[0], pair[1]);
+    });
+}
+
 function drawConnection(x, y, ele) {
     if (!(ele instanceof point)) {
         return;
@@ -1316,6 +1382,11 @@ function drawConnection(x, y, ele) {
     if (preCon == null) {
         preCon = ele;
     } else if (preCon != ele) {
+        if (!isAllowedConnection(preCon, ele) || hasConnectionBetween(preCon, ele)) {
+            preCon = null;
+            terminal.update("This connection is not allowed");
+            return;
+        }
         var temp = new wire(preCon, ele, true);
         canvas.element.push(temp);
         preCon.connection.push(temp);
