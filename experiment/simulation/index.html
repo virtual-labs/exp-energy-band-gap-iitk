@@ -210,7 +210,7 @@
                 <div class="voltage-panel" style="background-color: lightpink;margin: 0 10px 0 15px;border-radius: 10px; width: 100%; max-width: 320px;">
                     <div class="volt-control-row">
                         <div class="volt-select-wrap">
-                            <select id="select_volt" class="p-1" disabled onchange="resetVoltageSelection()" style="border-radius: 5px;outline: none;width: 100%; min-width: 0;">
+                            <select id="select_volt" class="p-1" style="border-radius: 5px;outline: none;width: 100%; min-width: 0;">
                                 <option>Select Voltage </option>
                                 <option>01</option>
                                 <option>02</option>
@@ -244,7 +244,7 @@
                         <tr>
                             <td style="border: none; width: 100%;">
                                 <span style="font-weight: bold; display: inline-block; min-width: 12px;">0</span>
-                                <input type="range" min="1" max="100" step="1" value="90" class="slider" id="myRange" disabled style="display: inline-block; vertical-align: middle;">
+                                <input type="range" min="1" max="100" step="1" value="90" class="slider" id="myRange" style="display: inline-block; vertical-align: middle;">
                                 <span style="font-weight: bold; display: inline-block; min-width: 28px;">100</span>
                             </td>
                         </tr>
@@ -329,10 +329,10 @@
         <tr>
             <th>01</th>
             <td>
-                <input type="number" id="temp1" disabled style="width: 110px">
+                <input type="number" id="temp1" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur1" disabled style="width: 110px">
+                <input type="number" id="cur1" style="width: 110px">
             </td>
             <td id="t1"></td>
             <td id="i1"></td>
@@ -343,10 +343,10 @@
         <tr>
             <th>02</th>
             <td>
-                <input type="number" id="temp2" disabled style="width: 110px">
+                <input type="number" id="temp2" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur2" disabled style="width: 110px">
+                <input type="number" id="cur2" style="width: 110px">
             </td>
             <td id="t2"></td>
             <td id="i2"></td>
@@ -357,10 +357,10 @@
         <tr>
             <th>03</th>
             <td>
-                <input type="number" id="temp3" disabled style="width: 110px">
+                <input type="number" id="temp3" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur3" disabled style="width: 110px">
+                <input type="number" id="cur3" style="width: 110px">
             </td>
             <td id="t3"></td>
             <td id="i3"></td>
@@ -371,10 +371,10 @@
         <tr>
             <th>04</th>
             <td>
-                <input type="number" id="temp4" disabled style="width: 110px">
+                <input type="number" id="temp4" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur4" disabled style="width: 110px">
+                <input type="number" id="cur4" style="width: 110px">
             </td>
             <td id="t4"></td>
             <td id="i4"></td>
@@ -385,10 +385,10 @@
         <tr>
             <th>05</th>
             <td>
-                <input type="number" id="temp5" disabled style="width: 110px">
+                <input type="number" id="temp5" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur5" disabled style="width: 110px">
+                <input type="number" id="cur5" style="width: 110px">
             </td>
             <td id="t5"></td>
             <td id="i5"></td>
@@ -399,10 +399,10 @@
         <tr>
             <th>06</th>
             <td>
-                <input type="number" id="temp6" disabled style="width: 110px">
+                <input type="number" id="temp6" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur6" disabled style="width: 110px">
+                <input type="number" id="cur6" style="width: 110px">
             </td>
             <td id="t6"></td>
             <td id="i6"></td>
@@ -413,10 +413,10 @@
         <tr>
             <th>07</th>
             <td>
-                <input type="number" id="temp7" disabled style="width: 110px">
+                <input type="number" id="temp7" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur7" disabled style="width: 110px">
+                <input type="number" id="cur7" style="width: 110px">
             </td>
             <td id="t7"></td>
             <td id="i7"></td>
@@ -427,10 +427,10 @@
         <tr>
             <th>08</th>
             <td>
-                <input type="number" id="temp8" disabled style="width: 110px">
+                <input type="number" id="temp8" style="width: 110px">
             </td>
             <td>
-                <input type="number" id="cur8" disabled style="width: 110px">
+                <input type="number" id="cur8" style="width: 110px">
             </td>
             <td id="t8"></td>
             <td id="i8"></td>
@@ -449,7 +449,7 @@
 
 
     <div class="graph-action-bar">
-        <button class="btn btn-primary disabled" id="calculate_data" disabled style="cursor: not-allowed" onclick="calculate_table()">Calculate Data</button>
+        <button class="btn btn-primary" onclick="calculate_table()">Calculate Data</button>
         <button class="btn btn-primary disabled" id="graph" onclick="draw_graph()" disabled>Draw Graph</button>
     </div>
 </div>
@@ -509,33 +509,19 @@
         else {
             document.getElementById('voltage').innerHTML=user1;
             vlted.style.display="";
-            e1.dataset.confirmed = "true";
-            document.getElementById('myRange').dataset.temperatureSelected = "false";
-            saturationCurrentCalculated = false;
-            document.getElementById('sat_cur').innerHTML = "";
-            updateWorkflowControls();
+            document.getElementById('current').disabled=false;
+            document.getElementById('current').style.cursor="pointer";
+            document.getElementById('current').classList.remove("disabled");
         }
 
 
     }
-    function resetVoltageSelection() {
-        document.getElementById("select_volt").dataset.confirmed = "false";
-        document.getElementById("myRange").dataset.temperatureSelected = "false";
-        saturationCurrentCalculated = false;
-        document.getElementById('sat_cur').innerHTML = "";
-        updateWorkflowControls();
-    }
-
     var slider = document.getElementById("myRange");
     var output = document.getElementById("temp_slider");
     output.innerHTML = slider.value;
 
     slider.oninput = function() {
         output.innerHTML = this.value;
-        slider.dataset.temperatureSelected = "true";
-        saturationCurrentCalculated = false;
-        document.getElementById('sat_cur').innerHTML = "";
-        updateWorkflowControls();
     }
 
     function rev_cur() {
@@ -544,15 +530,10 @@
         var logi = (5.3 - (5.036 * 0.266 * 1000)/slider_val );
         var i_sat = Math.pow(10 , logi);
         document.getElementById('sat_cur').innerHTML = i_sat.toFixed(3);
-        saturationCurrentCalculated = true;
-        updateWorkflowControls();
 
     }
 
     function calculate_table() {
-        if (!powerEnabled || !saturationCurrentCalculated) {
-            return;
-        }
 
 
         var temp1 = document.getElementById('temp1').value;
