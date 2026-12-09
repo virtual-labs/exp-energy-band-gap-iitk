@@ -244,7 +244,7 @@
                         <tr>
                             <td style="border: none; width: 100%;">
                                 <span style="font-weight: bold; display: inline-block; min-width: 12px;">0</span>
-                                <input type="range" min="1" max="100" step="1" value="90" class="slider" id="myRange" disabled style="display: inline-block; vertical-align: middle;">
+                                <input type="range" min="0" max="100" step="1" value="0" class="slider" id="myRange" disabled style="display: inline-block; vertical-align: middle;">
                                 <span style="font-weight: bold; display: inline-block; min-width: 28px;">100</span>
                             </td>
                         </tr>
@@ -499,6 +499,47 @@
 <hr>
     <p style="bottom:0;float:right;font-size:6px">&copy;Abhay Gupta</p>
 <script>
+    function resetExperimentResults() {
+        var voltageSelect = document.getElementById("select_volt");
+        voltageSelect.selectedIndex = 0;
+        voltageSelect.dataset.confirmed = "false";
+        document.getElementById("voltage").innerHTML = "";
+        document.getElementById("vlted").style.display = "none";
+
+        var temperatureSlider = document.getElementById("myRange");
+        temperatureSlider.value = temperatureSlider.defaultValue;
+        temperatureSlider.dataset.temperatureSelected = "false";
+        document.getElementById("temp_slider").innerHTML = temperatureSlider.value;
+        document.getElementById("sat_cur").innerHTML = "";
+
+        var tableInputs = document.querySelectorAll(".observation-table input");
+        for (var i = 0; i < tableInputs.length; i++) {
+            tableInputs[i].value = "";
+        }
+        var tableCells = document.querySelectorAll(".observation-table td[id]");
+        for (var j = 0; j < tableCells.length; j++) {
+            tableCells[j].innerHTML = "";
+        }
+
+        document.getElementById("l1").innerHTML = "";
+        document.getElementById("graph").disabled = true;
+        document.getElementById("graph").classList.add("disabled");
+        document.getElementById("graph").style.cursor = "not-allowed";
+        document.getElementById("slope_button").disabled = true;
+        document.getElementById("slope_button").classList.add("disabled");
+        document.getElementById("slope_button").style.cursor = "not-allowed";
+        document.getElementById("ip1").value = "";
+        document.getElementById("ip2").value = "";
+        document.getElementById("ip3").innerHTML = "";
+        document.getElementById("slp").style.display = "none";
+        document.getElementById("slp_value").value = "";
+        document.getElementById("eg_button").disabled = true;
+        document.getElementById("eg_button").classList.add("disabled");
+        document.getElementById("eg_button").style.cursor = "not-allowed";
+        document.getElementById("eg_value").innerHTML = "";
+        document.getElementById("hide_eg").style.display = "none";
+    }
+
     function cal_volt() {
         var e1 = document.getElementById("select_volt");
         var user1 = e1.options[e1.selectedIndex].text;

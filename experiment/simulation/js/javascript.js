@@ -830,8 +830,11 @@ var Canvas = function () {
         this.reset = function () {
         this.element = [];
         preCon = null;
-        //this.name=[];
         this.connection = [];
+        this.redoArray = [];
+        this.action = null;
+        saturationCurrentCalculated = false;
+        resetExperimentResults();
         syncSinglePlacementControls();
         this.draw();
         terminal.update("Reset Done..");
