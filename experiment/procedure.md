@@ -16,7 +16,9 @@
 7.	Click on “Ammeter” button and then click on drawing box.<br>
 8.	Click on “Voltmeter” button and then click on drawing box.<br>
 9.	Click on “Point” button and then click on drawing board wherever point connections are required (+ve or -ve points).<br>
-10.	Click on “Connect” button and then click on point to be connected to complete the circuit diagram as per below image.<br>
+10.	Click on “Connect” button and then click on point to be connected to complete the circuit diagram as per below image.<br><br><br>
+<img width="822" height="615" alt="image" src="https://github.com/user-attachments/assets/1b424f17-3a36-4d09-aa77-f11a2ebac21b" /><br>
+
 11.	Click on “Place Thermometer” button and then click on drawing box.<br>
 12.	Click on “Undo/Redo” button in case of wrong connections.<br>
 13.	Select voltage from the drop down button.<br>
