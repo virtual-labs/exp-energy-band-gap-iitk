@@ -196,7 +196,7 @@ var point = function (canvasId, imageId, x, y, r, type, name) {
     }
 };
 
-var wire = function (a, b, tilt) {
+var wire = function (a, b, tilt, route) {
     if (a.type == pointType.ACTIVE) {
         this.a = a;
         this.b = b;
@@ -213,6 +213,7 @@ var wire = function (a, b, tilt) {
     this.b.V = this.a.V;
     this.current = 0;
     this.tilt = tilt;
+    this.route = route;
     this.color = null;
     this.draw = function () {
         // var flag = false;
@@ -231,7 +232,10 @@ var wire = function (a, b, tilt) {
         //canvas.context.fill("grey");
         canvas.context.lineWidth = 3;
         canvas.context.moveTo(this.a.point.x, this.a.point.y);
-        if (this.tilt) {
+        if (this.route === "horizontal-first") {
+            canvas.context.lineTo(this.b.point.x, this.a.point.y);
+            canvas.context.lineTo(this.b.point.x, this.b.point.y);
+        } else if (this.route === "vertical-first" || this.tilt) {
             canvas.context.lineTo(this.a.point.x, this.b.point.y);
             canvas.context.lineTo(this.b.point.x, this.b.point.y);
         } else {
@@ -825,8 +829,12 @@ var Canvas = function () {
 
         this.reset = function () {
         this.element = [];
-        //this.name=[];
+        preCon = null;
         this.connection = [];
+        this.redoArray = [];
+        this.action = null;
+        saturationCurrentCalculated = false;
+        resetExperimentResults();
         syncSinglePlacementControls();
         this.draw();
         terminal.update("Reset Done..");
@@ -892,6 +900,40 @@ function getConnectionTerminals(element) {
     return [];
 }
 
+function moveCircuitComponent(element, x, y) {
+    var dx = x - element.x;
+    var dy = y - element.y;
+    element.x = x;
+    element.y = y;
+
+    ["A", "B", "O"].forEach(function (name) {
+        var terminal = element[name];
+        if (terminal instanceof point) {
+            terminal.point.x += dx;
+            terminal.point.y += dy;
+        }
+    });
+}
+
+function arrangeCircuitComponents() {
+    if (!window.canvas) {
+        return;
+    }
+
+    for (var i = 0; i < canvas.element.length; i++) {
+        var element = canvas.element[i];
+        if (element instanceof Cell) {
+            moveCircuitComponent(element, 360, 80);
+        } else if (element instanceof Resistor) {
+            moveCircuitComponent(element, 390, 402);
+        } else if (element instanceof Galvanometer) {
+            moveCircuitComponent(element, 205, 135);
+        } else if (element instanceof Potentiometer) {
+            moveCircuitComponent(element, 440, 135);
+        }
+    }
+}
+
 function findConnectionTerminal(x, y) {
     var nearestTerminal = null;
     var nearestDistance = 30;
@@ -910,6 +952,17 @@ function findConnectionTerminal(x, y) {
     }
 
     return nearestTerminal;
+}
+
+function findUserPointAtPosition(x, y) {
+    for (var i = 0; i < canvas.element.length; i++) {
+        var element = canvas.element[i];
+        if (element instanceof point && element.isUserPoint && element.isInside(x, y)) {
+            return element;
+        }
+    }
+
+    return null;
 }
 
 function syncSinglePlacementControls() {
@@ -982,10 +1035,10 @@ function updateWorkflowControls() {
 
     setWorkflowControl("container", enabled && !hasContainer);
     setWorkflowControl("pndiode", enabled && hasContainer && !hasDiode);
-    setWorkflowControl("battery", enabled && hasDiode && !hasBattery);
-    setWorkflowControl("ammeter", enabled && hasBattery && !hasAmmeter);
-    setWorkflowControl("voltmeter", enabled && hasAmmeter && !hasVoltmeter);
-    setWorkflowControl("point", enabled && hasVoltmeter && userPointCount < 8);
+    setWorkflowControl("battery", enabled && hasContainer && !hasBattery);
+    setWorkflowControl("ammeter", enabled && hasContainer && !hasAmmeter);
+    setWorkflowControl("voltmeter", enabled && hasContainer && !hasVoltmeter);
+    setWorkflowControl("point", enabled && hasDiode && hasBattery && hasAmmeter && hasVoltmeter && userPointCount < 8);
     setWorkflowControl("wires", enabled && userPointCount >= 2 && !hasConnections);
     setWorkflowControl("thermometer", enabled && hasConnections && !hasThermometer);
     setWorkflowControl("select_volt", enabled && hasThermometer);
@@ -1130,7 +1183,7 @@ function mouseLeftDown(x, y) {
             }
         } else if (canvas.action == operationType.MAKE_CONNECTION) {
             hover(x, y);
-            drawConnection(x, y, findConnectionTerminal(x, y) || canvas.currentElement);
+            drawConnection(x, y, findUserPointAtPosition(x, y));
             canvas.redoArray = [];
         } else if (canvas.action == operationType.DRAW_TWO_WAY_KEY) {
             var temp = new twoWayKey(x, y);
@@ -1179,6 +1232,7 @@ function mouseLeftDown(x, y) {
             }
         }
     }
+    arrangeCircuitComponents();
     syncSinglePlacementControls();
     console.log(canvas.element);
     canvas.draw();
@@ -1370,39 +1424,79 @@ function getRequiredConnectionPairs() {
     }
 
     return [
-        [battery.A, diode.A],
-        [battery.B, ammeter.A],
-        [ammeter.B, voltmeter.O],
-        [voltmeter.B, diode.B]
+        [battery.A, ammeter.A, "horizontal-first"],
+        [ammeter.B, diode.A, "vertical-first"],
+        [diode.B, battery.B, "vertical-first"],
+        [diode.A, voltmeter.O, "vertical-first"],
+        [voltmeter.B, diode.B, "vertical-first"]
     ];
 }
 
+function getUserPointAtTerminal(terminalPoint) {
+    for (var i = 0; i < canvas.element.length; i++) {
+        var element = canvas.element[i];
+        if (element instanceof point && element.isUserPoint &&
+            element.point.x === terminalPoint.point.x &&
+            element.point.y === terminalPoint.point.y) {
+            return element;
+        }
+    }
+
+    return null;
+}
+
+function getComponentTerminalForUserPoint(userPoint) {
+    for (var i = 0; i < canvas.element.length; i++) {
+        var terminals = getConnectionTerminals(canvas.element[i]);
+        for (var j = 0; j < terminals.length; j++) {
+            if (terminals[j].point.x === userPoint.point.x &&
+                terminals[j].point.y === userPoint.point.y) {
+                return terminals[j];
+            }
+        }
+    }
+
+    return null;
+}
+
 function hasConnectionBetween(first, second) {
+    var firstPoint = first.isUserPoint ? first : getUserPointAtTerminal(first);
+    var secondPoint = second.isUserPoint ? second : getUserPointAtTerminal(second);
+    if (!firstPoint || !secondPoint) {
+        return false;
+    }
+
     return canvas.element.some(function (element) {
         return element instanceof wire &&
-            ((element.a === first && element.b === second) ||
-                (element.a === second && element.b === first));
+            ((element.a === firstPoint && element.b === secondPoint) ||
+                (element.a === secondPoint && element.b === firstPoint));
     });
 }
 
 function hasUserPointAtTerminal(terminalPoint) {
-    return canvas.element.some(function (element) {
-        return element instanceof point && element.isUserPoint &&
-            element.point.x === terminalPoint.point.x &&
-            element.point.y === terminalPoint.point.y;
-    });
+    return getUserPointAtTerminal(terminalPoint) !== null;
 }
 
-function isAllowedConnection(first, second) {
-    return getRequiredConnectionPairs().some(function (pair) {
+function getAllowedConnectionPair(first, second) {
+    first = getComponentTerminalForUserPoint(first);
+    second = getComponentTerminalForUserPoint(second);
+    if (!first || !second) {
+        return null;
+    }
+
+    return getRequiredConnectionPairs().find(function (pair) {
         return (pair[0] === first && pair[1] === second) ||
             (pair[0] === second && pair[1] === first);
     });
 }
 
+function isAllowedConnection(first, second) {
+    return !!getAllowedConnectionPair(first, second);
+}
+
 function hasRequiredConnections() {
     var requiredPairs = getRequiredConnectionPairs();
-    return requiredPairs.length === 4 && requiredPairs.every(function (pair) {
+    return requiredPairs.length === 5 && requiredPairs.every(function (pair) {
         return hasConnectionBetween(pair[0], pair[1]);
     });
 }
@@ -1420,15 +1514,18 @@ function drawConnection(x, y, ele) {
     if (preCon == null) {
         preCon = ele;
     } else if (preCon != ele) {
-        if (!isAllowedConnection(preCon, ele) || hasConnectionBetween(preCon, ele)) {
+        var requiredPair = getAllowedConnectionPair(preCon, ele);
+        if (!requiredPair || hasConnectionBetween(preCon, ele)) {
             preCon = null;
             terminal.update("This connection is not allowed");
             return;
         }
-        var temp = new wire(preCon, ele, true);
+        var firstPoint = getUserPointAtTerminal(requiredPair[0]);
+        var secondPoint = getUserPointAtTerminal(requiredPair[1]);
+        var temp = new wire(firstPoint, secondPoint, true, requiredPair[2]);
         canvas.element.push(temp);
-        preCon.connection.push(temp);
-        ele.connection.push(temp);
+        firstPoint.connection.push(temp);
+        secondPoint.connection.push(temp);
         preCon = null;
     }
 }
